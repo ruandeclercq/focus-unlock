@@ -2,7 +2,7 @@
 
 Focus Unlock is a small reminder to take movement breaks during long stretches at the computer. I built it during the 2020 COVID lockdown, when I noticed I was working too many hours without getting up. Inspired by the Pomodoro technique, I wanted a nudge to stop, move my body, and return to work refreshed.
 
-The script watches the GNOME screensaver state. After 40 continuous minutes with the screen unlocked, it sends a desktop notification every minute until the screensaver becomes active or the screen is locked. Locking the screen ends the work session; the next unlock starts a fresh 40-minute timer. It saves work sessions and displays today's durations; earlier sessions remain in the data file.
+The script watches the GNOME screensaver state. After 40 minutes of work with the screen unlocked, it sends a desktop notification every minute while you continue working. Reminders pause while the screensaver is active or the screen is locked. A continuous rest of at least five minutes resets the 40-minute timer; shorter rests pause it without resetting it. Each lock ends the recorded work session. The script saves work sessions and displays today's session durations. Earlier sessions remain in the file.
 
 ## Run it
 

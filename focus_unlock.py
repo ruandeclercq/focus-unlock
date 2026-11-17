@@ -6,7 +6,6 @@ import json
 import logging
 import math
 import os
-from rich.progress import Progress, BarColumn, TimeElapsedColumn
 from rich.console import Console
 from rich.table import Table
 from signal import signal, SIGINT, SIGTERM
@@ -44,24 +43,36 @@ def read_state():
     return text_to_state(out.stdout.strip().split("creensaver is ")[-1])
 
 
-def wait_work(description, minutes):
-    # Monotonic time keeps the timer accurate if the system clock changes.
-    start_local = time.monotonic()
-    progress = Progress(
-        "[progress.description]{task.description}",
-        BarColumn(),
-        "[progress.percentage]{task.percentage:>3.0f}%",
-        TimeElapsedColumn(),
-    )
-    with progress:
-        task = progress.add_task(f"Working {description}(target: {get_formatted_duration(minutes*60)})", total = minutes * 60)
-        state = read_state()
-        while not progress.finished and state == "Working":
-            elapsed = time.monotonic() - start_local
-            progress.update(task, completed=int(elapsed))
-            time.sleep(1)
-            state = read_state()
-        return progress.finished and state == "Working"
+class ReminderTimer:
+    def __init__(self):
+        self.state = "Unknown"
+        self.last_work_time = None
+        self.last_rest_time = None
+        self.work_seconds = 0
+        self.rest_seconds = 0
+        self.next_reminder = 40 * 60
+
+    def update(self, state, work_time, rest_time):
+        # Work excludes suspend, but an observed locked rest includes it.
+        work_elapsed = 0 if self.last_work_time is None else work_time - self.last_work_time
+        rest_elapsed = 0 if self.last_rest_time is None else rest_time - self.last_rest_time
+        if self.state == "Working":
+            self.work_seconds += work_elapsed
+        elif self.state == "Resting":
+            self.rest_seconds += rest_elapsed
+            if self.rest_seconds >= 5 * 60:
+                self.work_seconds = 0
+                self.next_reminder = 40 * 60
+        if state != "Resting":
+            self.rest_seconds = 0
+        self.state = state
+        self.last_work_time = work_time
+        self.last_rest_time = rest_time
+
+        if state == "Working" and self.work_seconds >= self.next_reminder:
+            self.next_reminder = self.work_seconds + 60
+            return True
+        return False
 
 
 def store_work_done(work_done):
@@ -191,33 +202,26 @@ def main():
 
     show_work_done(work_done)
 
-    prev_state = "inactive"
-    prev_time = datetime.now()
+    timer = ReminderTimer()
+    prev_state = "Unknown"
     while True:
         state = read_state()
-
-        if state != prev_state:
-            diff = datetime.now() - prev_time
-            prev_state = state
-            prev_time = datetime.now()
-
-            if state == "Working":
-                start = datetime.now()
-                if diff.total_seconds() > 1:
-                    logger.info(f"You rested {get_formatted_duration(diff.total_seconds())}")
-
-                # Only sound a reminder after the full interval completes.
-                interval_finished = wait_work("", 40)
-                while interval_finished:
-                    beep()
-                    interval_finished = wait_work("at reduced capacity! ", 1)
-                add_work_done(start, datetime.now())
-                show_work_done(work_done)
-                store_work_done(work_done)
-                start = None
-                # Process the state reached while the progress timer was running.
-                prev_state = "Working"
-
+        rest_time = time.clock_gettime(time.CLOCK_BOOTTIME)
+        if prev_state == "Resting" and state == "Working":
+            rested = timer.rest_seconds + rest_time - timer.last_rest_time
+            if rested > 1:
+                logger.info("You rested %s", get_formatted_duration(rested))
+        reminder_due = timer.update(state, time.monotonic(), rest_time)
+        if state != prev_state and prev_state == "Working":
+            add_work_done(start, datetime.now())
+            show_work_done(work_done)
+            store_work_done(work_done)
+            start = None
+        if state != prev_state and state == "Working":
+            start = datetime.now()
+        prev_state = state
+        if reminder_due:
+            beep()
         time.sleep(1)
 
 
