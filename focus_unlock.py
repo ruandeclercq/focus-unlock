@@ -88,14 +88,16 @@ def load_work_done():
         return json.load(json_file)
 
 
-def beep():
+def beep(work_seconds):
     # Notifications work without a terminal; the sound is controlled by GNOME.
     success = False
     try:
         result = subprocess.run(
             ["notify-send", "--app-name=Focus Unlock",
              "--hint=string:sound-name:message-new-instant",
-             "Time for a break", "Get up and move around for a while."],
+             "Time for a break",
+             f"You've worked {int(work_seconds // 60)} minutes since your last proper break. "
+             "Take at least 5 minutes to rest."],
             capture_output=True, text=True, check=False,
         )
         if result.returncode:
@@ -221,7 +223,7 @@ def main():
             start = datetime.now()
         prev_state = state
         if reminder_due:
-            beep()
+            beep(timer.work_seconds)
         time.sleep(1)
 
 
@@ -231,5 +233,5 @@ if __name__ == "__main__":
                         help="send one test reminder and exit")
     args = parser.parse_args()
     if args.test_notification:
-        sys.exit(0 if beep() else 1)
+        sys.exit(0 if beep(40 * 60) else 1)
     main()

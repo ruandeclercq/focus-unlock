@@ -99,10 +99,12 @@ class TrackerTests(unittest.TestCase):
             tracker.subprocess, "run", return_value=SimpleNamespace(returncode=0)
         ) as run:
             stdout.isatty.return_value = False
-            self.assertTrue(tracker.beep())
+            self.assertTrue(tracker.beep(45 * 60))
             command = run.call_args.args[0]
             self.assertEqual(command[0], "notify-send")
             self.assertIn("--hint=string:sound-name:message-new-instant", command)
+            self.assertEqual(command[-1], "You've worked 45 minutes since your last proper break. "
+                             "Take at least 5 minutes to rest.")
             stdout.write.assert_not_called()
 
     def test_notification_failure_is_logged(self):
@@ -110,7 +112,7 @@ class TrackerTests(unittest.TestCase):
             tracker.subprocess, "run", side_effect=FileNotFoundError("notify-send")
         ), self.assertLogs(tracker.logger, level="ERROR"):
             stdout.isatty.return_value = False
-            self.assertFalse(tracker.beep())
+            self.assertFalse(tracker.beep(40 * 60))
 
 
 if __name__ == "__main__":
