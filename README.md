@@ -24,7 +24,7 @@ sudo apt install ./focus-unlock_0.1.0_all.deb
 systemctl --user status focus-unlock.service
 ```
 
-The package installs the Python and GNOME dependencies and enables the service for all users. It starts the service in running graphical sessions and when a graphical session begins. The service runs in a GNOME session that activates `graphical-session.target`. Check it with `systemctl --user status focus-unlock.service` and `journalctl --user -u focus-unlock.service`. Stop it and prevent automatic startup for your user with `systemctl --user mask --now focus-unlock.service`; use `systemctl --user unmask focus-unlock.service` to allow it again.
+The package installs the Python and GNOME dependencies and enables the service for all users. It starts or restarts the service in running graphical sessions and starts it when a graphical session begins. The service runs in a GNOME session that activates `graphical-session.target`. Check it with `systemctl --user status focus-unlock.service` and `journalctl --user -u focus-unlock.service`. Stop it and prevent automatic startup for your user with `systemctl --user mask --now focus-unlock.service`; use `systemctl --user unmask focus-unlock.service` to allow it again.
 
 ### Find saved sessions
 
