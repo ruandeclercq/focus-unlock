@@ -93,7 +93,7 @@ def beep(work_seconds):
     success = False
     try:
         result = subprocess.run(
-            ["notify-send", "--app-name=Focus Unlock",
+            ["notify-send", "--app-name=Time for a break",
              "--hint=string:sound-name:message-new-instant",
              "Time for a break",
              f"You've worked {int(work_seconds // 60)} minutes since your last proper break. "

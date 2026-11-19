@@ -102,7 +102,9 @@ class TrackerTests(unittest.TestCase):
             self.assertTrue(tracker.beep(45 * 60))
             command = run.call_args.args[0]
             self.assertEqual(command[0], "notify-send")
+            self.assertIn("--app-name=Time for a break", command)
             self.assertIn("--hint=string:sound-name:message-new-instant", command)
+            self.assertEqual(command[-2], "Time for a break")
             self.assertEqual(command[-1], "You've worked 45 minutes since your last proper break. "
                              "Take at least 5 minutes to rest.")
             stdout.write.assert_not_called()
