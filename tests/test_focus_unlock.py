@@ -89,15 +89,18 @@ class TrackerTests(unittest.TestCase):
 
     def test_show_work_done_only_displays_today(self):
         today = datetime.now().date()
-        today_sessions = [{"start": "today"}]
-        sessions = {today.isoformat(): today_sessions,
-                    (today - timedelta(days=1)).isoformat(): [{"start": "yesterday"}]}
-        with patch.object(tracker, "show_work_done_table") as show_table:
+        yesterday = today - timedelta(days=1)
+        today_start = f"{today.isoformat()} 10:00:00"
+        yesterday_start = f"{yesterday.isoformat()} 11:00:00"
+        sessions = {today.isoformat(): [{"start": today_start, "stop": f"{today.isoformat()} 10:40:00"}],
+                    yesterday.isoformat(): [{"start": yesterday_start, "stop": f"{yesterday.isoformat()} 11:40:00"}]}
+        with redirect_stdout(io.StringIO()) as output:
             tracker.show_work_done(sessions)
-            show_table.assert_called_once_with(today_sessions)
-            show_table.reset_mock()
-            tracker.show_work_done({(today - timedelta(days=1)).isoformat(): []})
-            show_table.assert_called_once_with([])
+        self.assertIn(today_start, output.getvalue())
+        self.assertNotIn(yesterday_start, output.getvalue())
+        with redirect_stdout(io.StringIO()) as output:
+            tracker.show_work_done({yesterday.isoformat(): sessions[yesterday.isoformat()]})
+        self.assertEqual(output.getvalue(), "")
 
     @unittest.skipUnless(shutil.which("dbus-run-session") and shutil.which("gdbus"),
                          "requires dbus-run-session and gdbus")
