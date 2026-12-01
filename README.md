@@ -6,7 +6,7 @@ The script watches the GNOME screensaver state. After 40 minutes of work with th
 
 ## Run it
 
-On a Linux desktop with GNOME, install Python 3, `gnome-screensaver-command`, `notify-send` (usually provided by the `libnotify` package), and the Python package `rich`. Then run:
+On a Linux desktop with GNOME, install Python 3, `gnome-screensaver-command`, `gdbus` (usually provided by the `libglib2.0-bin` package), and the Python package `rich`. Then run:
 
 ```sh
 python3 -m pip install rich
@@ -14,6 +14,8 @@ python3 focus_unlock.py
 ```
 
 The script saves `work_done.json` in the directory where you run it. Leave it running in a terminal and press Ctrl+C to stop it. Reminders request a notification sound and also ring the terminal bell when run interactively. Sound depends on your GNOME notification settings and audio volume; the notification remains visible even when sounds are disabled. The screensaver command must report the state of your desktop session; if it cannot, the script logs an error and waits until it can read the state.
+
+Reminders request transient notifications so they do not accumulate in notification history. Whether this is honored depends on the desktop notification server.
 
 ## Debian package
 
@@ -45,3 +47,5 @@ make test-notification
 ```
 
 Run this in your graphical desktop session; it calls the same reminder used by the tracker. Run `make test` for the automated tests. Alternatively, after installing the Debian package, use `python3 /usr/lib/focus-unlock/focus_unlock.py --test-notification`. A successful command means the notification was submitted, so check visually and listen to confirm it appeared and sounded. If you see the notification but hear no sound, check GNOME's notification sound settings and system volume. A desktop may ignore the requested sound. The service requires access to your graphical session and its session bus; check the journal if the screensaver query or notification fails.
+
+The notification integration test additionally needs `dbus-run-session` and PyGObject (`python3-gi`). It uses a private session bus and is skipped when these dependencies are unavailable.

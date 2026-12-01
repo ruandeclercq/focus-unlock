@@ -1,4 +1,9 @@
 import io
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
 import unittest
 from datetime import datetime, timedelta
 from contextlib import redirect_stdout
@@ -94,24 +99,30 @@ class TrackerTests(unittest.TestCase):
             tracker.show_work_done({(today - timedelta(days=1)).isoformat(): []})
             show_table.assert_called_once_with([])
 
-    def test_background_reminder_requests_notification_sound(self):
-        with patch.object(tracker.sys, "stdout") as stdout, patch.object(
-            tracker.subprocess, "run", return_value=SimpleNamespace(returncode=0)
-        ) as run:
-            stdout.isatty.return_value = False
-            self.assertTrue(tracker.beep(45 * 60))
-            command = run.call_args.args[0]
-            self.assertEqual(command[0], "notify-send")
-            self.assertIn("--app-name=Time for a break", command)
-            self.assertIn("--hint=string:sound-name:message-new-instant", command)
-            self.assertEqual(command[-2], "Time for a break")
-            self.assertEqual(command[-1], "You've worked 45 minutes since your last proper break. "
-                             "Take at least 5 minutes to rest.")
-            stdout.write.assert_not_called()
+    @unittest.skipUnless(shutil.which("dbus-run-session") and shutil.which("gdbus"),
+                         "requires dbus-run-session and gdbus")
+    def test_notification_reaches_server_as_transient(self):
+        try:
+            import gi  # noqa: F401
+        except ImportError:
+            self.skipTest("requires PyGObject")
+        root = Path(__file__).resolve().parent.parent
+        result = subprocess.run(
+            ["dbus-run-session", "--", sys.executable,
+             str(root / "tests/notification_server.py"), str(root / "focus_unlock.py")],
+            capture_output=True, text=True, timeout=10, check=True,
+        )
+        notifications = json.loads(result.stdout)
+        self.assertEqual(len(notifications), 1)
+        notification = notifications[0]
+        self.assertEqual(notification["summary"], "Time for a break")
+        self.assertIn("40 minutes", notification["body"])
+        self.assertIs(notification["hints"].get("transient"), True)
+        self.assertEqual(notification["hints"].get("sound-name"), "message-new-instant")
 
     def test_notification_failure_is_logged(self):
         with patch.object(tracker.sys, "stdout") as stdout, patch.object(
-            tracker.subprocess, "run", side_effect=FileNotFoundError("notify-send")
+            tracker.subprocess, "run", side_effect=FileNotFoundError("gdbus")
         ), self.assertLogs(tracker.logger, level="ERROR"):
             stdout.isatty.return_value = False
             self.assertFalse(tracker.beep(40 * 60))

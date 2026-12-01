@@ -93,11 +93,13 @@ def beep(work_seconds):
     success = False
     try:
         result = subprocess.run(
-            ["notify-send", "--app-name=Time for a break",
-             "--hint=string:sound-name:message-new-instant",
-             "Time for a break",
+            ["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
+             "--object-path", "/org/freedesktop/Notifications",
+             "--method", "org.freedesktop.Notifications.Notify", "--",
+             "Time for a break", "0", "", "Time for a break",
              f"You've worked {int(work_seconds // 60)} minutes since your last proper break. "
-             "Take at least 5 minutes to rest."],
+             "Take at least 5 minutes to rest.", "[]",
+             "{'transient': <true>, 'sound-name': <'message-new-instant'>}", "-1"],
             capture_output=True, text=True, check=False,
         )
         if result.returncode:
